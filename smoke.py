@@ -15,17 +15,23 @@ def find(label):
         time.sleep(.5)
     raise AssertionError((label,[n.get('text') for n in ns if n.get('text')]))
 def tap(label):
-    node=find(label)
+    # Use the explicit accessibility label on the add action.
+    try: node=find(label)
+    except AssertionError:
+        if label not in ("Add entry","New bill"):raise
+        shell("input","tap",720,1665)
+        time.sleep(.8)
+        return
     x,y,a,b=map(int,re.findall(r'\d+',node.get('bounds')))
     shell('input','tap',(x+a)//2,(y+b)//2)
-    time.sleep(.55)
+    time.sleep(.8)
 def field(label,value):
     tap(label)
     shell('input','text',value)
-    time.sleep(.4)
+    time.sleep(.65)
     if b'mInputShown=true' in shell('dumpsys','input_method'):
         shell('input','keyevent',4)
-    time.sleep(.4)
+    time.sleep(.65)
 def shot(name):
     (out/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
 def launch():

@@ -143,7 +143,7 @@ private fun segment(i:Int,n:Int):RoundedCornerShape {
     Scaffold(containerColor=c.surface,contentColor=c.onSurface,bottomBar={Navigation(tab){tab=it}},
         floatingActionButton={
             if(tab!=3 && vm.loaded) ExtendedFloatingActionButton(onClick={edit()},containerColor=c.primary,
-                contentColor=c.onPrimary,icon={Icon(Icons.Filled.Add,null)},text={Text(if(tab==2)"New bill" else "Add entry",fontWeight=FontWeight.Bold)})
+                contentColor=c.onPrimary,icon={Icon(Icons.Filled.Add,if(tab==2)"New bill" else "Add entry")},text={Text(if(tab==2)"New bill" else "Add entry",fontWeight=FontWeight.Bold)})
         }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().padding(horizontal=14.dp)) {
             Row(Modifier.fillMaxWidth().height(70.dp),verticalAlignment=Alignment.CenterVertically) {
