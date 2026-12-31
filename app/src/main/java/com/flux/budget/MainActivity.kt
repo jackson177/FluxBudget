@@ -181,12 +181,13 @@ private fun segment(i:Int,n:Int):RoundedCornerShape {
         }
     }
 }
-// Geometry, typography and moving indicator follow Flux Weather's Dock exactly.
+// Fixed bar height matches Flux Phone/Calendar; pill and motion retain the Flux Weather dimensions.
 @Composable private fun Navigation(tab:Int,select:(Int)->Unit) {
     val haptic=LocalHapticFeedback.current
     val position by animateFloatAsState(tab.toFloat(),tween(280),label="Dock position")
     val pill=c.secondaryContainer
-    Box(Modifier.fillMaxWidth().background(c.surfaceContainerLow).navigationBarsPadding().padding(vertical=8.dp)){
+    Box(Modifier.fillMaxWidth().background(c.surfaceContainerLow).navigationBarsPadding()
+        .height(FLUX_DOCK_HEIGHT_DP.dp).padding(top=FLUX_DOCK_TOP_DP.dp)){
         Canvas(Modifier.fillMaxWidth().height(32.dp)){
             val slot=size.width/pages.size
             val cx=slot*(position+.5f)
@@ -212,9 +213,11 @@ private fun segment(i:Int,n:Int):RoundedCornerShape {
                         else Icon(if(filled)active[i] else normal[i],null,mod,tint)
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(LocalBudget.current.word(page),fontSize=12.sp,lineHeight=14.4.sp,
-                        fontFamily=FontFamily.Default,fontWeight=FontWeight.Bold,letterSpacing=(-.42).sp,
-                        maxLines=1,overflow=TextOverflow.Ellipsis,color=if(filled)c.onSurface else c.onSurfaceVariant)
+                    Box(Modifier.height(22.dp),contentAlignment=Alignment.Center){
+                        Text(LocalBudget.current.word(page),fontSize=12.sp,lineHeight=14.4.sp,
+                            fontFamily=FontFamily.Default,fontWeight=FontWeight.Bold,letterSpacing=(-.42).sp,
+                            maxLines=1,overflow=TextOverflow.Ellipsis,color=if(filled)c.onSurface else c.onSurfaceVariant)
+                    }
                 }
             }
         }

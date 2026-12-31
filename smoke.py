@@ -42,7 +42,7 @@ shell('wm','density','360')
 shell('cmd','uimode','night','yes')
 import sqlite3,tempfile,json
 pkg="com.flux.budget.preview"
-adb("install","FluxBudget-1.2.2-debug.apk")
+adb("install","FluxBudget-1.2.3-debug.apk")
 shell("am","force-stop",pkg)
 shell("pm","clear",pkg)
 def seed(target,data):
@@ -160,8 +160,8 @@ try:
         assert start in (12,16)
         target=bytes.fromhex(sys_color("system_secondary_container_dark"))
         left,right=slot*w//4,(slot+1)*w//4
-        # Locate the actual top of the dock by its solid background. Arabic font metrics
-        # can make the same dock taller, so a fixed range clips the pill in RTL.
+        # Locate both dock edges by its solid background, excluding the system nav bar.
+        # A fixed 74 dp must be identical for LTR and RTL at the emulator's 360 dpi.
         def pixel(x,y):
             k=start+(y*w+x)*4
             return raw[k:k+3]
@@ -169,8 +169,12 @@ try:
         bar=pixel(3,top)
         while top>h//2 and pixel(3,top-1)==bar:
             top-=1
+        bottom=h-155
+        while bottom<h and pixel(3,bottom)==bar:
+            bottom+=1
+        assert abs((bottom-top)-167)<=2, (slot,top,bottom,bottom-top)
         points=[]
-        for y in range(top,min(h,top+117)):
+        for y in range(top,min(h,top+126)):
             for x in range(left,right):
                 k=start+(y*w+x)*4
                 if raw[k:k+3]==target:
@@ -179,7 +183,7 @@ try:
         xs,ys=zip(*points)
         pw,ph=max(xs)-min(xs)+1,max(ys)-min(ys)+1
         assert abs(pw-144)<=4 and abs(ph-72)<=4, (slot,pw,ph)
-        assert abs(min(ys)-top-18)<=2, (slot,min(ys)-top)
+        assert abs(min(ys)-top-25)<=2, (slot,min(ys)-top)
         assert abs((min(xs)+max(xs))/2-(left+right)/2)<=3, (slot,min(xs),max(xs))
     theme_mode(2,True)
     assert screen_color()==sys_color("system_neutral1_900")

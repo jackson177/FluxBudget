@@ -20,11 +20,11 @@ jobs:
         with:
           gradle-version: '8.10.2'
       - run: gradle testDebugUnitTest assembleDebug --no-daemon --console=plain
-      - run: cp app/build/outputs/apk/debug/app-debug.apk FluxBudget-1.2.2-debug.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk FluxBudget-1.2.3-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: FluxBudget
-          path: FluxBudget-1.2.2-debug.apk
+          path: FluxBudget-1.2.3-debug.apk
       - run: sudo chmod 666 /dev/kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
