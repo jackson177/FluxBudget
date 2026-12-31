@@ -1,23 +1,43 @@
 # Flux Budget
 
-An offline Android budget tracker for Iraqi dinars. Enter income and expenses, set a spending limit per month, search your history and compare spending by category. Tap the month name to return to today.
+Flux Budget is an offline Android spending tracker in English and Arabic. It keeps monthly totals in Iraqi dinars and supports USD and EUR entries with exchange rates you set. No sign-in, ads, bank connection or internet permission.
 
 ## Screenshots
 
-| Home | Activity | Bills | Insights |
-| --- | --- | --- | --- |
-| ![Monthly budget](docs/home.png) | ![Transaction search](docs/activity.png) | ![Monthly bills](docs/bills.png) | ![Spending by category](docs/insights.png) |
+| Home | Activity | Insights |
+| :---: | :---: | :---: |
+| ![Budget and wallet](docs/home.png) | ![Activity](docs/activity.png) | ![Insights](docs/insights.png) |
+| **Menu** | **Bills** | **العربية** |
+| ![Menu](docs/menu.png) | ![Bills](docs/bills.png) | ![Arabic layout](docs/arabic.png) |
 
-[Android 15 preview build and tests](https://github.com/jackson177/FluxBudget/actions/runs/52945323612) · Screenshots use sample entries.
+[1.1.0 preview build and Android 15 tests](https://github.com/jackson177/FluxBudget/actions/runs/52949492637) · Screenshots use synthetic records.
 
-## Monthly bills
+## Start here
 
-Choose a first due date and mark the bill paid to record one expense for the selected month. For a shorter month the due date moves to its final day. Deleting a payment reopens that month's bill. Stopping a bill removes the schedule and keeps past payments.
+1. On **Home**, tap **Set monthly budget**. This limit applies only to the selected month. Tap the month title to return to today.
+2. In **Menu → Wallets**, set the Cash opening balance or add another wallet. Opening balances are in IQD. Set the number of IQD per USD or EUR for foreign wallets.
+3. Tap **Add entry**, choose the wallet and record an expense or income. The calculator accepts two amounts. Tap the result to use it.
+4. **Activity** lets you search by title, category or wallet and edit entries. **Insights** compares monthly totals and shows spending by day and category.
 
-## Data
+## How the numbers work
 
-Whole IQD amounts only. The app stores entries in a local SQLite database. No account, network permission or bank connection. Clearing data or uninstalling removes local records.
+- The daily allowance divides the remaining monthly limit by the number of days left, including today. It rounds down to whole IQD. Unpaid bills are shown separately.
+- Wallet balances include opening balances and posted entries through today. Each foreign entry stores its original amount and rate. The card translates its IQD total at the current wallet rate. This is an estimate, not a bank feed.
+- **Bills**, **subscriptions** and **installments** use a first due date and repeat monthly. Short months use their final day. Marking an item paid creates one expense per month. Delete the payment to reopen it. Editing a schedule leaves past payments intact.
+- **Recurring income** records each due payday once, including missed months when you reopen the app. Select the first date carefully to avoid duplicating salary entries already entered manually.
+- **Savings goals** and **debts** track progress manually. Update the saved or repaid amount in the plan. Record any cash movements separately.
+- Category limits apply to a selected month. Tap any listed category under **Categories** to personalize its icon and color.
 
-## Development
+## Privacy and recovery
 
-Use JDK 17, Android SDK 35 and Gradle 8.10.2. Run `gradle testDebugUnitTest assembleDebug`. The Android 15 smoke test uses synthetic entries. The Actions APK uses a temporary debug key. Keep this preview separate from any records you need to retain.
+The app stores a private ledger on your device. The optional biometric or device credential prompt gates the UI when returning to the app. It does not encrypt exports. Hide balances or turn on app lock to conceal amounts on the home screen widget. Add the widget from the Android launcher for a quick expense shortcut.
+
+In **Menu → Backup and export**, save a JSON backup before changing devices or removing the app. Restoring a backup replaces financial records after confirmation. Preferences and device authentication settings stay on the device. CSV exports transactions only. Both formats are plain text. Store them privately.
+
+Payment notifications are opt-in. Android schedules periodic checks for unpaid items due today or tomorrow and can delay background work. The app never initiates payments.
+
+## Preview build
+
+Android 8 or newer. Debug builds use the package `com.flux.budget.preview` and a temporary key. They can coexist with the first 1.0 preview. Android isolates the data of those two installations. The legacy SQLite importer runs only when the database is in the same app sandbox. Use sample data for testing and keep a JSON backup before replacing a debug build.
+
+Build with JDK 17, SDK 35 and Gradle 8.10.2 using `gradle testDebugUnitTest assembleDebug`. The Android 15 smoke test creates a synthetic 1.0 database in a clean emulator.
