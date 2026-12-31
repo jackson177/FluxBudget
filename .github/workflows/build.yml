@@ -2,7 +2,7 @@ name: Flux Budget Android
 on:
   push:
     branches: [main]
-    paths-ignore: ['README.md', 'docs/**']
+    paths-ignore: ['README.md', 'docs/**', '.github/workflows/publish-budget.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -38,3 +38,55 @@ jobs:
         with:
           name: Screens
           path: screens/
+  signed:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Build release and run unit tests
+        run: gradle testReleaseUnitTest assembleRelease --no-daemon --console=plain
+      - name: Sign and verify release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?Missing KEYSTORE_BASE64}" "${KEYSTORE_PASSWORD:?Missing KEYSTORE_PASSWORD}"
+          umask 077
+          key=$(mktemp)
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$key"
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          "$bt/zipalign" -f -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          version=$(jq -r '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
+          mkdir signed
+          apk="FluxBudget-$version.apk"
+          opts=()
+          if [[ -n "$KEY_ALIAS" ]]; then opts+=(--ks-key-alias "$KEY_ALIAS"); fi
+          if [[ -n "$KEY_PASSWORD" ]]; then opts+=(--key-pass env:KEY_PASSWORD); fi
+          "$bt/apksigner" sign --ks "$key" --ks-pass env:KEYSTORE_PASSWORD "${opts[@]}" --out "signed/$apk" "$RUNNER_TEMP/aligned.apk"
+          "$bt/apksigner" verify --verbose --print-certs "signed/$apk"
+          "$bt/aapt" dump badging "signed/$apk" > "$RUNNER_TEMP/manifest.txt"
+          grep "^package: name='com.flux.budget'" "$RUNNER_TEMP/manifest.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/manifest.txt"; then exit 1; fi
+          cd signed
+          sha256sum "$apk" > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FluxBudget-signed
+          path: |
+            signed/*.apk
+            signed/SHA256SUMS
+          if-no-files-found: error
