@@ -96,19 +96,7 @@ class MainActivity:FragmentActivity() {
             }
             LaunchedEffect(vm){while(true){delay(60000);if(vm.today!=LocalDate.now())vm.update()}}
             val dark=if(vm.theme==0) isSystemInDarkTheme() else vm.theme>=2
-            val scheme=when {
-                vm.dynamic && Build.VERSION.SDK_INT>=31 -> if(dark) dynamicDarkColorScheme(this) else dynamicLightColorScheme(this)
-                dark -> darkColorScheme(primary=Color(0xFF9CE6C5),onPrimary=Color(0xFF003828),
-                    primaryContainer=Color(0xFF174D3E),onPrimaryContainer=Color(0xFFC3FBE1),
-                    secondaryContainer=Color(0xFF364D46),onSecondaryContainer=Color(0xFFD5F2E7),
-                    surface=Color(0xFF101513),surfaceContainer=Color(0xFF202724),surfaceContainerHigh=Color(0xFF2B3430),
-                    onSurface=Color(0xFFECF3EE),onSurfaceVariant=Color(0xFFBBCAC1))
-                else -> lightColorScheme(primary=Color(0xFF106349),onPrimary=Color.White,
-                    primaryContainer=Color(0xFFB5F4D8),onPrimaryContainer=Color(0xFF073828),
-                    secondaryContainer=Color(0xFFD2E9DF),onSecondaryContainer=Color(0xFF163D32),
-                    surface=Color(0xFFF5FAF6),surfaceContainer=Color(0xFFE7EFEB),surfaceContainerHigh=Color(0xFFDCE8E1),
-                    onSurface=Color(0xFF14251E),onSurfaceVariant=Color(0xFF44564F))
-            }
+            val scheme=fluxPalette(this,dark,vm.theme==3,vm.dynamic)
             SideEffect {
                 if(vm.locked || vm.hidden)window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -117,7 +105,7 @@ class MainActivity:FragmentActivity() {
                     isAppearanceLightNavigationBars=!dark
                 }
             }
-            MaterialTheme(colorScheme=if(vm.theme==3) scheme.copy(surface=Color.Black) else scheme) {
+            MaterialTheme(colorScheme=scheme) {
                 CompositionLocalProvider(LocalLayoutDirection provides if(vm.arabic) LayoutDirection.Rtl else LayoutDirection.Ltr,
                     LocalBudget provides vm){
                     Surface(Modifier.fillMaxSize(),color=c.surface){
@@ -190,7 +178,7 @@ private fun segment(i:Int,n:Int):RoundedCornerShape {
 }
 @Composable private fun Navigation(tab:Int,select:(Int)->Unit) {
     val haptic=LocalHapticFeedback.current
-    Row(Modifier.fillMaxWidth().background(c.surfaceContainer).navigationBarsPadding().height(80.dp)) {
+    Row(Modifier.fillMaxWidth().background(c.surfaceContainerLow).navigationBarsPadding().height(80.dp)) {
         pages.forEachIndexed { i,page ->
             val chosen=tab==i
             val width by animateFloatAsState(if(chosen)1f else 0f,tween(if(chosen)250 else 0),label="Pill")
@@ -685,7 +673,7 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
         wallet->account!=null && book.wallets.size>1 && id!=1L && book.items.none{it.wallet==id || it.destination==id}
         else->old!=null && linkedEntries.isEmpty() && !(old.parent!=0L && old.type==Type.Income)
     }
-    ModalBottomSheet(close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.surface,contentColor=c.onSurface){
+    ModalBottomSheet(close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.surfaceContainerLow,contentColor=c.onSurface,tonalElevation=0.dp){
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),
             verticalArrangement=Arrangement.spacedBy(10.dp)){
             Text(when(mode){
@@ -854,7 +842,7 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
         Type.Repaid->tr("Record repayment","تسجيل السداد")
         else->tr("Record money received","تسجيل المبلغ المستلم")
     }
-    ModalBottomSheet(close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.surface,contentColor=c.onSurface){
+    ModalBottomSheet(close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.surfaceContainerLow,contentColor=c.onSurface,tonalElevation=0.dp){
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),
             verticalArrangement=Arrangement.spacedBy(10.dp)){
             Text(label,fontSize=24.sp,fontWeight=FontWeight.Black)

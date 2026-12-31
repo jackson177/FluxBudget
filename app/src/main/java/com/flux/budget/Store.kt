@@ -54,7 +54,7 @@ class BudgetModel(val app:Application):AndroidViewModel(app) {
         private set
     var loaded by mutableStateOf(false)
     var theme by mutableIntStateOf(prefs.getInt("theme",0))
-    var dynamic by mutableStateOf(prefs.getBoolean("dynamic",false))
+    var dynamic by mutableStateOf(prefs.getBoolean("dynamic",android.os.Build.VERSION.SDK_INT>=31))
     var arabic by mutableStateOf(prefs.getBoolean("ar",java.util.Locale.getDefault().language=="ar"))
     var hidden by mutableStateOf(prefs.getBoolean("hidden",false))
     var locked by mutableStateOf(prefs.getBoolean("lock",false))

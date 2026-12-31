@@ -42,7 +42,7 @@ shell('wm','density','360')
 shell('cmd','uimode','night','yes')
 import sqlite3,tempfile,json
 pkg="com.flux.budget.preview"
-adb("install","FluxBudget-1.2.0-debug.apk")
+adb("install","FluxBudget-1.2.1-debug.apk")
 shell("am","force-stop",pkg)
 shell("pm","clear",pkg)
 def seed(target,data):
@@ -128,6 +128,44 @@ try:
     assert ledger()==saved
     find("Safe to spend")
     shot("forecast")
+    # Match the other Flux apps' Android wallpaper palette, including separate OLED mode.
+    import struct
+    shell("run-as",pkg,"mkdir","-p","shared_prefs")
+    def theme_mode(mode,dynamic):
+        shell("am","force-stop",pkg)
+        seed("shared_prefs/appearance.xml",f'<map><int name="theme" value="{mode}" /><boolean name="dynamic" value="{str(dynamic).lower()}" /><boolean name="ar" value="false" /></map>'.encode())
+        launch()
+        find("Safe to spend")
+    def screen_color():
+        raw=adb("exec-out","screencap")
+        w,h,fmt=struct.unpack_from("<III",raw)
+        assert fmt in (1,2), (w,h,fmt)
+        start=len(raw)-w*h*4
+        assert start in (12,16), (w,h,fmt,start)
+        i=start+((h//4)*w+3)*4
+        return raw[i:i+3].hex()
+    def sys_color(name):
+        value=shell("cmd","overlay","lookup","android","android:color/"+name).decode().strip()
+        colors=re.findall(r'#[0-9a-fA-F]{8}',value)
+        assert colors,value
+        return colors[-1][-6:].lower()
+    def blend(base,accent,p):
+        return "".join(f"{int(int(base[i:i+2],16)*(1-p)+int(accent[i:i+2],16)*p+.5):02x}" for i in (0,2,4))
+    theme_mode(2,True)
+    assert screen_color()==sys_color("system_neutral1_900")
+    shot("dynamic-dark")
+    tap("Menu")
+    shot("dynamic-menu")
+    tap("Home")
+    theme_mode(1,True)
+    assert screen_color()==blend("fafaff",sys_color("system_accent1_200"),.08)
+    shot("dynamic-light")
+    theme_mode(3,True)
+    assert screen_color()=="000000"
+    shot("dynamic-oled")
+    theme_mode(2,False)
+    assert screen_color()=="1c1c1e"
+    shot("brand-dark")
     shell("am","force-stop",pkg)
     shell("run-as",pkg,"mkdir","-p","shared_prefs")
     seed("shared_prefs/appearance.xml",b'<map><boolean name="ar" value="true" /></map>')
