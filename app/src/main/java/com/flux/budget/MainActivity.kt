@@ -354,7 +354,7 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
                         val cap=book.limits["$m|$k"]
                         val spent=s.byCategory[k]?:0L
                         RowCard(i,names.size,cat(k),show(spent)+" / "+(cap?.let{show(it)}?:"—")+" IQD",book.icon(k),{open("cap",name=k)}){
-                            if(cap!=null)Text(if(hidden)"••" else (100*spent/cap).toString()+"%",color=if(spent>cap)c.error else c.primary)
+                            if(cap!=null)Text(if(hidden)"••" else ((100.0*spent/cap).toLong()).toString()+"%",color=if(spent>cap)c.error else c.primary)
                         }
                     }
                 }
@@ -521,7 +521,7 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
         parts.forEachIndexed{i,(name,n)->
             val limit=book.limits[s.month.toString()+"|"+name]
             RowCard(i,parts.size,cat(name),n.fmt()+" IQD",book.icon(name),{focus=if(focus==i)-1 else i},accents[i%6]){
-                Text(if(limit==null)(100*n/s.spent).toString()+"%" else "/ "+limit.fmt(),color=if(limit!=null && n>limit)c.error else c.onSurface)
+                Text(if(limit==null)((100.0*n/s.spent).toLong()).toString()+"%" else "/ "+limit.fmt(),color=if(limit!=null && n>limit)c.error else c.onSurface)
             }
             Spacer(Modifier.height(3.dp))
         }

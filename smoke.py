@@ -11,7 +11,7 @@ def find(label):
     for _ in range(3):
         ns=nodes()
         for n in ns:
-            if label in [n.get('text'),n.get('content-desc')]:return n
+            if label in [n.get("text","").strip(),n.get("content-desc","")]:return n
         time.sleep(.5)
     raise AssertionError((label,[n.get('text') for n in ns if n.get('text')]))
 def tap(label):
@@ -19,7 +19,7 @@ def tap(label):
     try: node=find(label)
     except AssertionError:
         if label not in ("Add entry","New bill"):raise
-        shell("input","tap",720,1665)
+        shell("input","tap",720,1580)
         time.sleep(.8)
         return
     x,y,a,b=map(int,re.findall(r'\d+',node.get('bounds')))
@@ -43,6 +43,16 @@ shell('cmd','uimode','night','yes')
 import sqlite3,tempfile
 pkg="com.flux.budget.preview"
 adb("install","FluxBudget-1.1.0-debug.apk")
+shell("am","force-stop",pkg)
+shell("pm","clear",pkg)
+def seed(target,data):
+    with tempfile.NamedTemporaryFile() as source:
+        source.write(data)
+        source.flush()
+        adb("push",source.name,"/data/local/tmp/budget-fixture")
+        shell("cat /data/local/tmp/budget-fixture | run-as "+pkg+" tee "+target+" >/dev/null")
+        assert adb("exec-out","run-as",pkg,"cat",target)==data, target
+        shell("rm /data/local/tmp/budget-fixture")
 month=shell("date","+%Y-%m").decode().strip()
 with tempfile.NamedTemporaryFile() as file:
     db=sqlite3.connect(file.name)
@@ -53,7 +63,7 @@ with tempfile.NamedTemporaryFile() as file:
     db.commit()
     db.close()
     shell("run-as",pkg,"mkdir","-p","databases")
-    sp.run(['adb','exec-in','run-as',pkg,'sh','-c',"'cat > databases/budget.db'"],input=pathlib.Path(file.name).read_bytes(),check=True)
+    seed("databases/budget.db",pathlib.Path(file.name).read_bytes())
 try:
     launch()
     find("869,500")
@@ -79,7 +89,7 @@ try:
     shot("activity")
     shell("am","force-stop",pkg)
     shell("run-as",pkg,"mkdir","-p","shared_prefs")
-    sp.run(['adb','exec-in','run-as',pkg,'sh','-c',"'cat > shared_prefs/appearance.xml'"],input=b'<map><boolean name="ar" value="true" /></map>',check=True)
+    seed("shared_prefs/appearance.xml",b'<map><boolean name="ar" value="true" /></map>')
     launch()
     shot("arabic")
     find("القائمة")
