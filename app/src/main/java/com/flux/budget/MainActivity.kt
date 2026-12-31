@@ -1,5 +1,7 @@
 package com.flux.budget
 
+import androidx.compose.foundation.selection.selectable
+
 import android.app.DatePickerDialog
 import android.os.Build
 import android.os.Bundle
@@ -190,7 +192,12 @@ private fun segment(i:Int,n:Int):RoundedCornerShape {
         pages.forEachIndexed { i,page ->
             val chosen=tab==i
             val width by animateFloatAsState(if(chosen)1f else 0f,tween(if(chosen)250 else 0),label="Pill")
-            Column(Modifier.weight(1f).fillMaxHeight().clickable {
+            Column(Modifier.weight(1f).fillMaxHeight().selectable(
+                selected = chosen,
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                role = androidx.compose.ui.semantics.Role.Tab
+            ) {
                 if(!chosen){haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);select(i)}
             },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                 Box(Modifier.size(56.dp,32.dp),contentAlignment=Alignment.Center) {

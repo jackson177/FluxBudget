@@ -42,7 +42,7 @@ shell('wm','density','360')
 shell('cmd','uimode','night','yes')
 import sqlite3,tempfile
 pkg="com.flux.budget.preview"
-adb("install","FluxBudget-1.1.0-debug.apk")
+adb("install","FluxBudget-1.1.1-debug.apk")
 shell("am","force-stop",pkg)
 shell("pm","clear",pkg)
 def seed(target,data):
