@@ -1,6 +1,11 @@
 package com.flux.budget
 
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.font.FontFamily
 
 import android.app.DatePickerDialog
 import android.os.Build
@@ -176,28 +181,41 @@ private fun segment(i:Int,n:Int):RoundedCornerShape {
         }
     }
 }
+// Geometry, typography and moving indicator follow Flux Weather's Dock exactly.
 @Composable private fun Navigation(tab:Int,select:(Int)->Unit) {
     val haptic=LocalHapticFeedback.current
-    Row(Modifier.fillMaxWidth().background(c.surfaceContainerLow).navigationBarsPadding().height(80.dp)) {
-        pages.forEachIndexed { i,page ->
-            val chosen=tab==i
-            val width by animateFloatAsState(if(chosen)1f else 0f,tween(if(chosen)250 else 0),label="Pill")
-            Column(Modifier.weight(1f).fillMaxHeight().selectable(
-                selected = chosen,
-                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
-                indication = null,
-                role = androidx.compose.ui.semantics.Role.Tab
-            ) {
-                if(!chosen){haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);select(i)}
-            },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                Box(Modifier.size(56.dp,32.dp),contentAlignment=Alignment.Center) {
-                    Box(Modifier.fillMaxWidth(width).height(32.dp).background(c.secondaryContainer,CircleShape))
-                    val tint=if(chosen)c.onSecondaryContainer else c.onSurfaceVariant
-                    if(i==3)Icon(painterResource(if(chosen)R.drawable.flux_menu_selected else R.drawable.flux_menu),null,Modifier.size(24.dp),tint)
-                    else Icon(if(chosen)active[i] else normal[i],null,tint=tint)
+    val position by animateFloatAsState(tab.toFloat(),tween(280),label="Dock position")
+    val pill=c.secondaryContainer
+    Box(Modifier.fillMaxWidth().background(c.surfaceContainerLow).navigationBarsPadding().padding(vertical=8.dp)){
+        Canvas(Modifier.fillMaxWidth().height(32.dp)){
+            val slot=size.width/pages.size
+            val cx=slot*(position+.5f)
+            val x=if(layoutDirection==LayoutDirection.Rtl)size.width-cx else cx
+            val w=minOf(slot,fluxPillWidth(position).dp.toPx())
+            drawRoundRect(pill,Offset(x-w/2,0f),Size(w,size.height),CornerRadius(size.height/2))
+        }
+        Row(Modifier.fillMaxWidth().selectableGroup()){
+            pages.forEachIndexed { i,page ->
+                val density=LocalDensity.current
+                var slot by remember{mutableFloatStateOf(0f)}
+                val filled=fluxCoversTab(position,i,slot)
+                val scale by animateFloatAsState(if(filled)1.06f else 1f,tween(150),label="Dock icon")
+                Column(Modifier.weight(1f).onSizeChanged{slot=it.width/density.density}
+                    .selectable(tab==i,role=Role.Tab,
+                        interactionSource=remember{androidx.compose.foundation.interaction.MutableInteractionSource()},
+                        indication=null){if(tab!=i){haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove);select(i)}},
+                    horizontalAlignment=Alignment.CenterHorizontally){
+                    Box(Modifier.height(32.dp),contentAlignment=Alignment.Center){
+                        val tint=if(filled)c.onSecondaryContainer else c.onSurfaceVariant
+                        val mod=Modifier.size(24.dp).graphicsLayer{scaleX=scale;scaleY=scale}
+                        if(i==3)Icon(painterResource(if(filled)R.drawable.flux_menu_selected else R.drawable.flux_menu),null,mod,tint)
+                        else Icon(if(filled)active[i] else normal[i],null,mod,tint)
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(LocalBudget.current.word(page),fontSize=12.sp,lineHeight=14.4.sp,
+                        fontFamily=FontFamily.Default,fontWeight=FontWeight.Bold,letterSpacing=(-.42).sp,
+                        maxLines=1,overflow=TextOverflow.Ellipsis,color=if(filled)c.onSurface else c.onSurfaceVariant)
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(LocalBudget.current.word(page),fontSize=13.sp,fontWeight=if(chosen)FontWeight.ExtraBold else FontWeight.Medium)
             }
         }
     }
