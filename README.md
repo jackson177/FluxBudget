@@ -8,18 +8,18 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0 or newer">
-  <img src="https://img.shields.io/badge/Version-1.2.2-0A8063?style=flat-square" alt="Version 1.2.2">
+  <img src="https://img.shields.io/badge/Version-1.2.3-0A8063?style=flat-square" alt="Version 1.2.3">
   <img src="https://img.shields.io/badge/Jetpack-Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/Material%203-Expressive-6750A4?style=flat-square" alt="Material 3 Expressive design">
   <img src="https://img.shields.io/badge/Offline-100%25-103C35?style=flat-square" alt="Works offline">
 </p>
 
 <p align="center">
-  <a href="https://github.com/jackson177/FluxBudget/releases/download/v1.2.2/FluxBudget-1.2.2.apk"><img src="https://img.shields.io/badge/Download-Flux%20Budget%201.2.2-0A8063?style=for-the-badge&logo=android&logoColor=white" alt="Download Flux Budget 1.2.2 signed APK"></a>
+  <a href="https://github.com/jackson177/FluxBudget/releases/download/v1.2.3/FluxBudget-1.2.3.apk"><img src="https://img.shields.io/badge/Download-Flux%20Budget%201.2.3-0A8063?style=for-the-badge&logo=android&logoColor=white" alt="Download Flux Budget 1.2.3 signed APK"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/jackson177/FluxBudget/releases/tag/v1.2.2">Release notes and checksum</a> ·
+  <a href="https://github.com/jackson177/FluxBudget/releases/tag/v1.2.3">Release notes and checksum</a> ·
   <a href="https://github.com/jackson177/FluxBudget/issues">Report an issue</a>
 </p>
 
@@ -114,11 +114,15 @@ Flux Budget is an offline personal spending tracker in English and Arabic. Month
 
 </details>
 
-Captured on an Android 15 emulator using synthetic records in the [1.2.2 build and tests](https://github.com/jackson177/FluxBudget/actions/runs/53015760162).
+Captured on an Android 15 emulator using synthetic records in the [1.2.3 build and tests](https://github.com/jackson177/FluxBudget/actions/runs/53019929864).
 
-## What's new in 1.2.2
+## What's new in 1.2.3
 
-- **Flux navigation:** Matches Flux Weather's exact 8 dp vertical padding, 64 × 32 dp sliding pill, 24 dp icons, 4 dp icon-to-label gap and 12 sp labels. The indicator stretches while sliding; filled icons follow the selection. English and Arabic layouts are tested.
+- **Fixed 74 dp navigation bar:** Matches Flux Phone and Calendar, excluding the Android system navigation inset. The 64 × 32 dp sliding pill, 24 dp icons, 4 dp icon-to-label gap and 12 sp labels remain unchanged. The height and pill geometry are verified in both English and Arabic.
+
+## Introduced in 1.2.2
+
+- **Flux navigation:** Added Flux Weather's sliding selection indicator, stretching animation and filled icons that follow the selection.
 
 ## Introduced in 1.2.1
 
@@ -186,9 +190,9 @@ Payment notifications are opt-in. Android schedules periodic checks for unpaid i
 
 Android 8.0 or newer · `com.flux.budget` · version code 4
 
-Download the signed APK from [Releases](https://github.com/jackson177/FluxBudget/releases/tag/v1.2.2). The release includes **SHA256SUMS** for download verification.
+Download the signed APK from [Releases](https://github.com/jackson177/FluxBudget/releases/tag/v1.2.3). The release includes **SHA256SUMS** for download verification.
 
-**Updating from signed 1.2.1** — Install the APK over the existing app. Export a JSON backup first if desired.
+**Updating from signed 1.2.2** — Install the APK over the existing app. Export a JSON backup first if desired.
 
 **1.1 preview** — Save a JSON backup in **Menu → Backup and export**. Install the signed app alongside the preview, restore the backup in the signed app and check your balances before removing the preview.
 
