@@ -1,5 +1,7 @@
 # Flux Budget
 
+[Download Flux Budget 1.1.0 for Android 8+](https://github.com/jackson177/FluxBudget/releases/download/v1.1.0/FluxBudget-1.1.0.apk) · [Release notes and checksum](https://github.com/jackson177/FluxBudget/releases/tag/v1.1.0)
+
 Flux Budget is an offline Android spending tracker in English and Arabic. It keeps monthly totals in Iraqi dinars and supports USD and EUR entries with exchange rates you set. No sign-in, ads, bank connection or internet permission.
 
 ## Screenshots
@@ -35,6 +37,12 @@ The app stores a private ledger on your device. The optional biometric or device
 In **Menu → Backup and export**, save a JSON backup before changing devices or removing the app. Restoring a backup replaces financial records after confirmation. Preferences and device authentication settings stay on the device. CSV exports transactions only. Both formats are plain text. Store them privately.
 
 Payment notifications are opt-in. Android schedules periodic checks for unpaid items due today or tomorrow and can delay background work. The app never initiates payments.
+
+## Moving to the signed release
+
+**1.1 preview** — Save a JSON backup in **Menu → Backup and export**. Install the signed app alongside the preview, restore the backup in the signed app and check your balances before removing the preview.
+
+**1.0 debug** — This build shares the release package name but uses a different key. Android blocks a direct update. Keep the old app installed until you have safely copied any records you need.
 
 ## Preview build
 
