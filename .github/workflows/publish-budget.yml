@@ -9,7 +9,7 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -25,10 +25,21 @@ jobs:
           "$bt/apksigner" verify --print-certs "$apk" | grep -F 'Signer #1 certificate SHA-256 digest: 1ea85b016db10c58031b14e6235b7cc6a380038e87fd2f3e7f809ce7d6c8da39'
           "$bt/aapt" dump badging "$apk" > manifest.txt
           grep -F "package: name='com.flux.budget' versionCode='3' versionName='1.1.1'" manifest.txt
-          icon=$(unzip -Z1 "$apk" | awk '/\/ic_launcher\.xml$/ && !seen++ { print }')
-          test -n "$icon"
-          "$bt/aapt" dump xmltree "$apk" "$icon" > icon.txt
-          for layer in adaptive-icon background foreground monochrome; do grep -F "E: $layer" icon.txt; done
+          "$bt/aapt" dump xmltree "$apk" AndroidManifest.xml > manifest-tree.txt
+          launcher_id=$(sed -nE 's/.*A: android:icon\([^)]*\)=@(0x[0-9a-fA-F]+).*/\1/p' manifest-tree.txt | awk 'NR == 1 {print}')
+          "$bt/aapt2" dump resources "$apk" > resources.txt
+          awk -v id="$launcher_id" '$1=="resource" {selected=($0 ~ /mipmap\/ic_launcher([[:space:]]|$)/ || (id != "" && $2==id))} selected {print}' resources.txt > launcher-resource.txt
+          cat launcher-resource.txt
+          mapfile -t icons < <(grep -oE 'res/[^[:space:])]+\.xml' launcher-resource.txt | sort -u)
+          verified=false
+          for icon in "${icons[@]}"; do
+            "$bt/aapt" dump xmltree "$apk" "$icon" > icon.txt
+            if grep -Fq "E: adaptive-icon" icon.txt; then
+              for layer in background foreground monochrome; do grep -F "E: $layer" icon.txt; done
+              verified=true
+            fi
+          done
+          test "$verified" = true
       - name: Get previous signed release
         env:
           GH_TOKEN: ${{ github.token }}
