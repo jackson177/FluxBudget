@@ -1,4 +1,4 @@
-name: Publish Flux Budget 1.2.1
+name: Publish Flux Budget 1.2.2
 on:
   push:
     branches: [main]
@@ -17,13 +17,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          source=10854674c73b89fbab4b5ce1f459dd74156f4d3b
-          test "$(gh api "repos/$GH_REPO/actions/runs/52993324162" --jq '.head_sha')" = "$source"
-          test "$(gh api "repos/$GH_REPO/actions/runs/52993324162" --jq '.conclusion')" = success
+          source=7e617b7540e3ba0e83c6ef6bcba1f68f270bcc06
+          test "$(gh api "repos/$GH_REPO/actions/runs/53015760162" --jq '.head_sha')" = "$source"
+          test "$(gh api "repos/$GH_REPO/actions/runs/53015760162" --jq '.conclusion')" = success
           test "$(gh api "repos/$GH_REPO/compare/$source...$GITHUB_SHA" --jq '.files[].filename')" = .github/workflows/publish-budget.yml
       - uses: actions/download-artifact@v4
         with:
-          run-id: 52993324162
+          run-id: 53015760162
           name: FluxBudget-signed
           github-token: ${{ github.token }}
       - name: Verify release identity and icon layers
@@ -31,10 +31,10 @@ jobs:
           set -euo pipefail
           sha256sum -c SHA256SUMS
           bt="$ANDROID_HOME/build-tools/35.0.0"
-          apk=FluxBudget-1.2.1.apk
+          apk=FluxBudget-1.2.2.apk
           "$bt/apksigner" verify --print-certs "$apk" | grep -F 'Signer #1 certificate SHA-256 digest: 1ea85b016db10c58031b14e6235b7cc6a380038e87fd2f3e7f809ce7d6c8da39'
           "$bt/aapt" dump badging "$apk" > manifest.txt
-          grep -F "package: name='com.flux.budget' versionCode='5' versionName='1.2.1'" manifest.txt
+          grep -F "package: name='com.flux.budget' versionCode='6' versionName='1.2.2'" manifest.txt
           "$bt/aapt" dump xmltree "$apk" AndroidManifest.xml > manifest-tree.txt
           launcher_id=$(sed -nE 's/.*A: android:icon\([^)]*\)=@(0x[0-9a-fA-F]+).*/\1/p' manifest-tree.txt | awk 'NR == 1 {print}')
           "$bt/aapt2" dump resources "$apk" > resources.txt
@@ -55,8 +55,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release download v1.2.0 --pattern FluxBudget-1.2.0.apk
-          echo '6539a226dcf0541cdaf288f03b18c420b7a450df152338dd0921e57374b2dfbb  FluxBudget-1.2.0.apk' | sha256sum -c -
+          gh release download v1.2.1 --pattern FluxBudget-1.2.1.apk
+          echo 'f0622fcca6445bd03e49316df55857f46cc6c3dde81defc46cda28ae8c2f7042  FluxBudget-1.2.1.apk' | sha256sum -c -
           sudo chmod 666 /dev/kvm
       - name: Prepare populated upgrade test
         run: |
@@ -112,7 +112,7 @@ jobs:
               find("UpgradeSalary")
               find("+100,000")
           try:
-              adb("install","FluxBudget-1.2.0.apk")
+              adb("install","FluxBudget-1.2.1.apk")
               launch()
               tap("Add entry")
               tap("Income")
@@ -130,8 +130,8 @@ jobs:
               bill_check()
               shot("before")
               shell("am","force-stop",pkg)
-              adb("install","-r","FluxBudget-1.2.1.apk")
-              assert b"versionName=1.2.1" in shell("dumpsys","package",pkg)
+              adb("install","-r","FluxBudget-1.2.2.apk")
+              assert b"versionName=1.2.2" in shell("dumpsys","package",pkg)
               launch()
               shot("menu-unselected")
               tap("Activity")
@@ -174,23 +174,22 @@ jobs:
           set -euo pipefail
           sha256sum -c SHA256SUMS
           cat > notes.md <<'NOTES'
-          Download **FluxBudget-1.2.1.apk** for Android 8.0 or newer.
+          Download **FluxBudget-1.2.2.apk** for Android 8.0 or newer.
           
-          - Wallpaper colors now use the same palette as Flux Weather and Flux Calendar.
-          - Dark mode uses lighter neutral backgrounds and cards, with distinct navigation and sheet tones.
-          - Light mode uses the matching softly tinted surfaces. OLED remains a separate true-black mode.
-          - Wallpaper colors are enabled by default on Android 12+ when no preference is saved. Existing choices and custom wallet colors are preserved.
+          - Bottom navigation now matches Flux Weather's exact 8 dp vertical padding, 24 dp icons, 64 × 32 dp selection pill, 4 dp icon/label spacing and 12 sp labels.
+          - The indicator slides between destinations and stretches during movement, with filled icons as the selection passes over them.
+          - Dynamic colors, existing records and all budgeting features remain intact. The emulator verified both LTR and Arabic RTL navigation.
           
-          **Updating from signed 1.2.0** — Install the APK over your existing app. No uninstall is needed. Export a JSON backup first if desired.
+          **Updating from signed 1.2.1** — Install the APK over your existing app. No uninstall is needed. Export a JSON backup first if desired.
           
           **Moving from the 1.1 preview** — Export a JSON backup from Menu → Backup and export, install the release alongside the preview and restore the file. Verify your balances before removing the preview. Backup files are unencrypted.
           
           The original 1.0 debug build shares this package name and has a different signing key. Android cannot update it directly. Keep it installed until you have safely copied any records you need.
           
-          [Signed build and tests](https://github.com/jackson177/FluxBudget/actions/runs/52993324162)
+          [Signed build and tests](https://github.com/jackson177/FluxBudget/actions/runs/53015760162)
           NOTES
           # The Actions token can publish the default-branch tip. The app source is identical to the signed build.
           test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
-          gh release create v1.2.1 FluxBudget-1.2.1.apk SHA256SUMS --target "$GITHUB_SHA" --title 'Flux Budget 1.2.1' --notes-file notes.md
-          gh release download v1.2.1 --pattern '*.apk' --dir verify
+          gh release create v1.2.2 FluxBudget-1.2.2.apk SHA256SUMS --target "$GITHUB_SHA" --title 'Flux Budget 1.2.2' --notes-file notes.md
+          gh release download v1.2.2 --pattern '*.apk' --dir verify
           (cd verify && sha256sum -c ../SHA256SUMS)
