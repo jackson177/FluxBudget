@@ -2,6 +2,14 @@
 
 An offline Android budget tracker for Iraqi dinars. Enter income and expenses, set a spending limit per month, search your history and compare spending by category. Tap the month name to return to today.
 
+## Screenshots
+
+| Home | Activity | Bills | Insights |
+| --- | --- | --- | --- |
+| ![Monthly budget](docs/home.png) | ![Transaction search](docs/activity.png) | ![Monthly bills](docs/bills.png) | ![Spending by category](docs/insights.png) |
+
+[Android 15 preview build and tests](https://github.com/jackson177/FluxBudget/actions/runs/52945323612) · Screenshots use sample entries.
+
 ## Monthly bills
 
 Choose a first due date and mark the bill paid to record one expense for the selected month. For a shorter month the due date moves to its final day. Deleting a payment reopens that month's bill. Stopping a bill removes the schedule and keeps past payments.
