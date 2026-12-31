@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108">
+  <title>Flux Budget app icon</title>
+  <path fill="#103C35" d="M54,2a52,52 0,1 0,0 104a52,52 0,1 0,0 -104"/>
+  <path fill="#F6D37B" d="M26,43L65,25Q74,21 76,33L79,51H26Z"/>
+  <path fill="#9DF5CE" d="M22,49Q22,37 34,37H74Q86,37 86,49V68Q86,80 74,80H34Q22,80 22,68Z"/>
+  <path fill="#103C35" d="M88,49H69a10,10 0,0 0,0 20H88Z"/>
+  <path fill="#F6D37B" d="M69,55a4,4 0,1 0,0 8a4,4 0,1 0,0 -8"/>
+</svg>
