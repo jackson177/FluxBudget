@@ -160,9 +160,17 @@ try:
         assert start in (12,16)
         target=bytes.fromhex(sys_color("system_secondary_container_dark"))
         left,right=slot*w//4,(slot+1)*w//4
-        # Only inspect the bottom dock, not the content above or system bar below.
+        # Locate the actual top of the dock by its solid background. Arabic font metrics
+        # can make the same dock taller, so a fixed range clips the pill in RTL.
+        def pixel(x,y):
+            k=start+(y*w+x)*4
+            return raw[k:k+3]
+        top=h-155
+        bar=pixel(3,top)
+        while top>h//2 and pixel(3,top-1)==bar:
+            top-=1
         points=[]
-        for y in range(h-248,h-110):
+        for y in range(top,min(h,top+117)):
             for x in range(left,right):
                 k=start+(y*w+x)*4
                 if raw[k:k+3]==target:
@@ -171,6 +179,7 @@ try:
         xs,ys=zip(*points)
         pw,ph=max(xs)-min(xs)+1,max(ys)-min(ys)+1
         assert abs(pw-144)<=4 and abs(ph-72)<=4, (slot,pw,ph)
+        assert abs(min(ys)-top-18)<=2, (slot,min(ys)-top)
         assert abs((min(xs)+max(xs))/2-(left+right)/2)<=3, (slot,min(xs),max(xs))
     theme_mode(2,True)
     assert screen_color()==sys_color("system_neutral1_900")
