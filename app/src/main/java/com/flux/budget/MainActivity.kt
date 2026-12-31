@@ -148,7 +148,9 @@ private val words=mapOf("Home" to "الرئيسية","Activity" to "الحركا
     "Expense" to "مصروف","Income" to "دخل","Bill" to "فاتورة","Bills" to "الفواتير","Subscription" to "اشتراك",
     "Installment" to "قسط","Salary" to "راتب","Goal" to "هدف","Owed" to "عليّ","Lent" to "لي",
     "Cash" to "نقد","Food" to "طعام","Transport" to "نقل","Shopping" to "تسوق","Health" to "صحة",
-    "Fun" to "ترفيه","Other" to "أخرى","Gift" to "هدية","Housing" to "السكن")
+    "Fun" to "ترفيه","Other" to "أخرى","Gift" to "هدية","Housing" to "السكن",
+    "Transfer" to "تحويل","Saved" to "إيداع للادخار","SavingsWithdrawal" to "سحب من الادخار",
+    "Repaid" to "سداد دين","Collected" to "استرداد دين")
 private fun BudgetModel.word(value:String)=if(arabic)words[value]?:value else value
 private fun BudgetModel.show(n:Long)=if(hidden)"••••" else n.fmt()
 private fun BudgetModel.date(value:LocalDate)=value.format(DateTimeFormatter.ofPattern("d MMM yyyy",if(arabic)Locale("ar") else Locale.US))
@@ -202,7 +204,9 @@ private fun segment(i:Int,n:Int):RoundedCornerShape {
             },horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                 Box(Modifier.size(56.dp,32.dp),contentAlignment=Alignment.Center) {
                     Box(Modifier.fillMaxWidth(width).height(32.dp).background(c.secondaryContainer,CircleShape))
-                    Icon(if(chosen)active[i] else normal[i],null,tint=if(chosen)c.onSecondaryContainer else c.onSurfaceVariant)
+                    val tint=if(chosen)c.onSecondaryContainer else c.onSurfaceVariant
+                    if(i==3)Icon(painterResource(if(chosen)R.drawable.flux_menu_selected else R.drawable.flux_menu),null,Modifier.size(24.dp),tint)
+                    else Icon(if(chosen)active[i] else normal[i],null,tint=tint)
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(LocalBudget.current.word(page),fontSize=13.sp,fontWeight=if(chosen)FontWeight.ExtraBold else FontWeight.Medium)
@@ -296,6 +300,8 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
                     item{Overview(vm,s){open("limit")}}
                     if(s.pending>0)item{ TextButton({go(3);page="bill"}){Text(tr("Scheduled unpaid","مستحقات غير مدفوعة")+" · "+show(s.pending)+" IQD")} }
                     item{WalletDeck(vm){go(3);page="wallet"}}
+                    item{TransferShortcut(vm){if(book.wallets.size>1)open("transfer") else {go(3);page="wallet";open("wallet")}}}
+                    if(m==YearMonth.from(today))item{ForecastCard(vm)}
                     item{Row(verticalAlignment=Alignment.CenterVertically){
                         Title(tr("Recent activity","آخر الحركات"))
                         Spacer(Modifier.weight(1f))
@@ -306,24 +312,41 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
                     OutlinedTextField(query,{query=it},Modifier.fillMaxWidth(),singleLine=true,shape=CircleShape,
                         placeholder={Text(tr("Search entries","البحث في الحركات"))},leadingIcon={Icon(Icons.Filled.Search,null)})
                     Spacer(Modifier.height(10.dp))
-                    Choices(listOf(tr("All","الكل"),tr("Expenses","المصاريف"),word("Income")),filter){filter=it}
+                    Choices(listOf(tr("All","الكل"),tr("Expenses","المصاريف"),word("Income"),tr("Moves","التحويلات")),filter){filter=it}
+                    TransferShortcut(vm){if(book.wallets.size>1)open("transfer") else {go(3);page="wallet";open("wallet")}}
                     Spacer(Modifier.height(10.dp))
                 }
                 if(tab<=1){
                     val rows=if(tab==0)s.rows.take(5) else s.rows.filter{
-                        (filter==0 || (it.type==Type.Income)==(filter==2)) &&
-                        (it.title+" "+cat(it.category)+" "+book.wallets.first{w->w.id==it.wallet}.name).contains(query.trim(),true)
+                        (filter==0 || (filter==1 && it.type==Type.Expense) || (filter==2 && it.type==Type.Income) ||
+                            (filter==3 && it.type in movements)) &&
+                        (it.title+" "+cat(it.category)+" "+book.wallets.first{w->w.id==it.wallet}.name+" "+
+                            book.wallets.firstOrNull{w->w.id==it.destination}?.name.orEmpty()).contains(query.trim(),true)
                     }
                     if(rows.isEmpty())item{Empty(tr("No entries here yet. Tap + to add one.","لا توجد حركات هنا. اضغط + لإضافة حركة."))}
                     itemsIndexed(rows,key={_,e->e.id}){i,e->
-                        val inc=e.type==Type.Income
+                        val inc=e.type.inflow()
                         val wallet=book.wallets.first{it.id==e.wallet}
                         val custom=book.custom.firstOrNull{it.name==e.category}
-                        RowCard(i,rows.size,if(e.title==e.category)cat(e.title) else e.title,
-                            date(e.day())+" · "+word(wallet.name),book.icon(e.category),{open("entry",e.id)},
+                        val linked=e.type in planMovements
+                        val transfer=e.type==Type.Transfer
+                        val name=when {
+                            transfer->tr("Wallet transfer","تحويل بين المحافظ")
+                            linked->book.items.find{it.id==e.tracker}?.title?:e.title
+                            e.title==e.category->cat(e.title)
+                            else->e.title
+                        }
+                        val detail=when {
+                            transfer->word(wallet.name)+" → "+word(book.wallets.first{it.id==e.destination}.name)
+                            linked->word(e.type.name)+" · "+word(wallet.name)
+                            else->word(wallet.name)
+                        }
+                        val icon=when {transfer->Icons.Filled.SwapHoriz;linked->Icons.Filled.Savings;else->book.icon(e.category)}
+                        RowCard(i,rows.size,name,date(e.day())+" · "+detail,icon,
+                            {open(if(e.type in movements)"movement" else "entry",e.id)},
                             custom?.let{accents[it.color]}?:if(inc)c.primaryContainer else c.secondaryContainer){
                             Column(horizontalAlignment=Alignment.End,modifier=Modifier.widthIn(max=145.dp)){
-                                Text((if(inc)"+" else "−")+show(e.amount),fontWeight=FontWeight.Bold,color=if(inc)c.primary else c.onSurface)
+                                Text((if(transfer)"↔ " else if(inc)"+" else "−")+show(e.amount),fontWeight=FontWeight.Bold,color=if(inc)c.primary else c.onSurface)
                                 Hint(if(!hidden && e.currency!="IQD")e.original+" "+e.currency else "IQD")
                             }
                         }
@@ -339,6 +362,7 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
                 }
                 if(page=="wallet"){
                     item{WalletDeck(vm){open("wallet")}}
+                    item{TransferShortcut(vm){if(book.wallets.size>1)open("transfer") else open("wallet")}}
                     itemsIndexed(book.wallets){i,w->
                         RowCard(i,book.wallets.size,word(w.name),w.code,toolIcons[0],{open("wallet",w.id)},accents[w.color]){
                             Text(show(book.balance(w,today))+" IQD")
@@ -373,14 +397,22 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
                     itemsIndexed(rows,key={_,e->e.id}){i,e->
                         val paid=s.paid(e)
                         val done=book.items.count{it.parent==e.id}
+                        val tracked=if(e.type in trackers)book.planProgress(e) else 0L
                         val sub=when(e.type){
-                            Type.Goal,Type.Lent,Type.Owed->word(e.type.name)+" · "+show(e.progress)+" / "+show(e.amount)
+                            Type.Goal,Type.Lent,Type.Owed->word(e.type.name)+" · "+show(tracked)+" / "+show(e.amount)
                             Type.Installment->date(e.due(m))+" · "+done+"/"+e.count+"\n"+tr("Remaining ","المتبقي ")+show((e.count-done).coerceAtLeast(0)*e.amount)
                             else->date(e.due(m))
                         }
                         RowCard(i,rows.size,e.title,sub+"\n"+show(e.amount)+" IQD",toolIcons[toolsList.indexOf(page)],{open(page,e.id)}){
                             when {
-                                e.type in trackers -> Text(if(hidden)"••" else (100*e.progress/e.amount).toString()+"%")
+                                e.type in trackers -> Column(horizontalAlignment=Alignment.End) {
+                                    Text(if(hidden)"••" else (100*tracked/e.amount).toString()+"%",fontWeight=FontWeight.Bold)
+                                    LinearProgressIndicator(progress={if(hidden)0f else tracked.toFloat()/e.amount},
+                                        modifier=Modifier.width(64.dp).height(5.dp).clip(CircleShape))
+                                    FilledTonalIconButton({open("planMove",e.id)},enabled=e.type==Type.Goal || tracked<e.amount){
+                                        Icon(if(e.type==Type.Goal)Icons.Filled.Savings else Icons.Filled.Add,tr("Record movement","تسجيل حركة"))
+                                    }
+                                }
                                 e.type==Type.Salary -> Text(if(paid==null)tr("Scheduled","مجدول") else "✓")
                                 paid!=null -> TextButton({open("entry",paid.id)}){Text(tr("Paid ✓","تم ✓"))}
                                 else->FilledTonalButton({update{it.put(e.payment(m,today))}}){Text(tr("Mark paid","دفع"))}
@@ -391,7 +423,9 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
             }
         }
     }
-    if(sheet.isNotEmpty())Editor(vm,s,sheet,id,category,{sheet=""},{period=it.toString()})
+    if(sheet in listOf("movement","transfer","planMove"))
+        MovementEditor(vm,sheet,id,{sheet=""},{period=it.toString()})
+    else if(sheet.isNotEmpty())Editor(vm,s,sheet,id,category,{sheet=""},{period=it.toString()})
     if(message.isNotEmpty())AlertDialog(onDismissRequest={message=""},text={Text(message)},confirmButton={TextButton({message="";if(!loaded)update()}){Text(tr("OK","موافق"))}})
 }
 
@@ -431,6 +465,53 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
                 Money(n)
             }
         }
+    }
+}
+
+@Composable private fun TransferShortcut(vm:BudgetModel,click:()->Unit)=with(vm){
+    FilledTonalButton(click,Modifier.fillMaxWidth().padding(vertical=4.dp),shape=RoundedCornerShape(20.dp)){
+        Icon(Icons.Filled.SwapHoriz,null)
+        Spacer(Modifier.width(8.dp))
+        Text(if(book.wallets.size>1)tr("Transfer between wallets","تحويل بين المحافظ") else tr("Add another wallet","إضافة محفظة أخرى"))
+    }
+}
+@Composable private fun ForecastCard(vm:BudgetModel)=with(vm){
+    val f=remember(book,today){book.forecast(today)}
+    Column(Modifier.fillMaxWidth().background(c.surfaceContainer,RoundedCornerShape(28.dp)).padding(18.dp),
+        verticalArrangement=Arrangement.spacedBy(6.dp)){
+        Row(verticalAlignment=Alignment.CenterVertically){
+            Box(Modifier.size(42.dp).background(c.primaryContainer,CircleShape),contentAlignment=Alignment.Center){
+                Icon(Icons.Filled.CalendarMonth,null,tint=c.onPrimaryContainer)
+            }
+            Column(Modifier.weight(1f).padding(start=12.dp)){
+                Text(tr("Safe to spend","المتاح للإنفاق"),fontSize=19.sp,fontWeight=FontWeight.Bold)
+                Hint(if(f.payday!=null)tr("Until payday · ","حتى يوم الراتب · ")+date(f.payday)
+                    else tr("Through month end · ","حتى نهاية الشهر · ")+date(f.until))
+            }
+        }
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Bottom){
+            Column(Modifier.weight(1f)){
+                Money(f.daily,true,c.primary)
+                Hint(tr("IQD per day","دينار يومياً"))
+            }
+            Column(horizontalAlignment=Alignment.End){
+                Money(f.safeTotal)
+                Hint(tr("Total · IQD","الإجمالي · دينار"))
+            }
+        }
+        HorizontalDivider(color=c.outlineVariant)
+        Row(Modifier.fillMaxWidth()){
+            Hint(tr("Wallets now","المحافظ الآن"))
+            Spacer(Modifier.weight(1f))
+            Text(show(f.cash)+" IQD",fontWeight=FontWeight.Bold)
+        }
+        Row(Modifier.fillMaxWidth()){
+            Hint(tr("Bills & planned expenses","الفواتير والمصاريف المخططة"))
+            Spacer(Modifier.weight(1f))
+            Text(show(f.pending+f.futureExpenses)+" IQD",fontWeight=FontWeight.Bold)
+        }
+        Hint(tr("Estimate using current balances, unpaid obligations and monthly limits. Future income is not counted until posted.",
+            "تقدير يعتمد على الأرصدة الحالية والمستحقات والحدود الشهرية. لا يُحتسب الدخل المستقبلي قبل تسجيله."))
     }
 }
 
@@ -584,6 +665,8 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
     var progress by rememberSaveable{mutableStateOf(old?.progress?.toString()?:"0")}
     var confirm by rememberSaveable{mutableStateOf(false)}
     val tracker=type in trackers
+    val linkedEntries=if(old!=null && old.type in trackers)book.items.filter{it.tracker==old?.id} else emptyList()
+    val linkedDelta=linkedEntries.sumOf{it.planDelta()}
     val foreign=!limit && !wallet && !tracker && code!="IQD"
     val amount=if(wallet && (raw.isBlank()||raw=="0"))0L else convert(raw,if(foreign)rate else "1",!foreign)
     val steps=digits(count).toIntOrNull()
@@ -593,14 +676,14 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
         wallet->title.isNotBlank() && amount!=null && (code=="IQD" || number(rate)?.signum()==1)
         limit->amount!=null
         else->amount!=null && (title.isNotBlank() || type in transactions) &&
-            (!tracker || (done!=null && done in 0..amount)) &&
+            (!tracker || (done!=null && done in 0..amount && done+linkedDelta in 0..amount)) &&
             (type!=Type.Installment || (steps!=null && steps in 1..600))
     }
     val unit=if(foreign)code else "IQD"
     val canDelete=when{
         limit->limitKey in book.limits
-        wallet->account!=null && book.wallets.size>1 && id!=1L && book.items.none{it.wallet==id}
-        else->old!=null && !(old.parent!=0L && old.type==Type.Income)
+        wallet->account!=null && book.wallets.size>1 && id!=1L && book.items.none{it.wallet==id || it.destination==id}
+        else->old!=null && linkedEntries.isEmpty() && !(old.parent!=0L && old.type==Type.Income)
     }
     ModalBottomSheet(close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.surface,contentColor=c.onSurface){
         Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),
@@ -614,7 +697,7 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
                 Choices(listOf(word("Expense"),word("Income")),if(type==Type.Income)1 else 0){
                     type=if(it==0)Type.Expense else Type.Income;tag=if(it==0)"Food" else "Salary"
                 }
-            if(mode=="debt")Choices(listOf(tr("I owe","عليّ"),tr("Owed to me","لي")),if(type==Type.Owed)0 else 1){
+            if(mode=="debt" && linkedEntries.isEmpty())Choices(listOf(tr("I owe","عليّ"),tr("Owed to me","لي")),if(type==Type.Owed)0 else 1){
                 type=if(it==0)Type.Owed else Type.Lent
             }
             if(!wallet && !limit && !category && !tracker){
@@ -679,8 +762,12 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
                 }
             }
             if(tracker) {
-                Field(progress,if(type==Type.Goal)tr("Saved so far · IQD","المدخر حالياً") else tr("Repaid · IQD","المبلغ المسدد"),true){progress=it}
-                Hint(tr("Progress only. Record wallet movements separately.","للمتابعة فقط. سجّل حركات المحفظة بشكل منفصل."))
+                Field(progress,if(type==Type.Goal)tr("Opening savings · IQD","المدخرات الأولية") else tr("Previously settled · IQD","المسدد سابقاً"),true){progress=it}
+                Hint(tr("Opening progress does not change wallet balances. Record new contributions or repayments from the plan.","الرصيد الأولي لا يغيّر أرصدة المحافظ. سجّل الإيداعات أو الدفعات الجديدة من الخطة."))
+                if(linkedEntries.isNotEmpty()){
+                    Text(tr("Linked progress","التقدم المرتبط")+" · "+show((done?:0)+linkedDelta)+" IQD",fontWeight=FontWeight.Bold)
+                    Hint(tr("Remove linked movements from Activity before deleting this plan.","احذف الحركات المرتبطة من الحركات قبل حذف الخطة."))
+                }
             }
             if(type==Type.Installment)Field(count,tr("Number of payments (1–600)","عدد الأقساط (١–٦٠٠)"),true){count=it}
             if(!limit && !category && !wallet && (old==null || old.parent==0L)){
@@ -731,6 +818,101 @@ private fun BudgetModel.tool(k:String)=toolsList.indexOf(k).let{tr(toolNames[it]
             }}
             close()
         }){Text(tr("Confirm","تأكيد"))}},dismissButton={TextButton({confirm=false}){Text(tr("Cancel","إلغاء"))}})
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable private fun MovementEditor(vm:BudgetModel,mode:String,id:Long,close:()->Unit,jump:(YearMonth)->Unit)=with(vm){
+    val ctx=LocalContext.current
+    val old=if(mode=="movement")book.items.firstOrNull{it.id==id && it.type in movements} else null
+    val transfer=mode=="transfer" || old?.type==Type.Transfer
+    val plan=if(transfer)null else book.items.firstOrNull{it.id==(if(mode=="planMove")id else old?.tracker) && it.type in trackers}
+    if((transfer && book.wallets.size<2) || (!transfer && plan==null)){return@with}
+    var selected by rememberSaveable{mutableLongStateOf(old?.wallet?:book.wallets.first().id)}
+    val source=book.wallets.first{it.id==selected}
+    var dest by rememberSaveable{mutableLongStateOf(old?.destination?.takeIf{it!=0L}?:book.wallets.firstOrNull{it.id!=selected}?.id?:0L)}
+    var rate by rememberSaveable{mutableStateOf(old?.rate?:source.rate)}
+    var unit by rememberSaveable{mutableStateOf(old?.currency?:source.code)}
+    var raw by rememberSaveable{mutableStateOf(old?.let{it.original.ifEmpty{it.amount.toString()}}?:"")}
+    var day by rememberSaveable{mutableStateOf(old?.date?:today.toString())}
+    var withdraw by rememberSaveable{mutableStateOf(old?.type==Type.SavingsWithdrawal)}
+    var confirm by rememberSaveable{mutableStateOf(false)}
+    val kind=when{
+        transfer->Type.Transfer
+        plan?.type==Type.Goal && withdraw->Type.SavingsWithdrawal
+        plan?.type==Type.Goal->Type.Saved
+        plan?.type==Type.Owed->Type.Repaid
+        else->Type.Collected
+    }
+    val amount=convert(raw,if(unit=="IQD")"1" else rate,unit=="IQD")
+    val before=plan?.let{book.planProgress(it,old?.id?:0)}?:0L
+    val after=before+(if(kind==Type.SavingsWithdrawal)-(amount?:0) else amount?:0)
+    val valid=amount!=null && LocalDate.parse(day)<=today && (if(transfer)dest!=0L && dest!=selected else after in 0..plan!!.amount)
+    val destination=book.wallets.firstOrNull{it.id==dest}
+    val label=when(kind){
+        Type.Transfer->tr("Wallet transfer","تحويل بين المحافظ")
+        Type.Saved->tr("Save contribution","إيداع للادخار")
+        Type.SavingsWithdrawal->tr("Withdraw savings","سحب المدخرات")
+        Type.Repaid->tr("Record repayment","تسجيل السداد")
+        else->tr("Record money received","تسجيل المبلغ المستلم")
+    }
+    ModalBottomSheet(close,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true),containerColor=c.surface,contentColor=c.onSurface){
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal=20.dp).padding(bottom=24.dp),
+            verticalArrangement=Arrangement.spacedBy(10.dp)){
+            Text(label,fontSize=24.sp,fontWeight=FontWeight.Black)
+            if(plan!=null){
+                Text(plan.title,fontSize=19.sp,fontWeight=FontWeight.Bold)
+                Hint(tr("Current progress","التقدم الحالي")+" · "+show(book.planProgress(plan))+" / "+show(plan.amount)+" IQD")
+                if(plan.type==Type.Goal)Choices(listOf(tr("Contribute","إيداع"),tr("Withdraw","سحب")),if(withdraw)1 else 0){withdraw=it==1}
+            }
+            Text(if(transfer || !kind.inflow())tr("From wallet","من المحفظة") else tr("To wallet","إلى المحفظة"),fontWeight=FontWeight.Bold)
+            Chips(book.wallets.map{word(it.name)+" · "+it.code},book.wallets.indexOf(source)){
+                val next=book.wallets[it]
+                if(next.id!=selected){
+                    if(next.code!=unit)raw=""
+                    selected=next.id;unit=next.code;rate=next.rate
+                    if(transfer && dest==selected)dest=book.wallets.first{w->w.id!=selected}.id
+                }
+            }
+            if(transfer){
+                val targets=book.wallets.filter{it.id!=selected}
+                Text(tr("To wallet","إلى المحفظة"),fontWeight=FontWeight.Bold)
+                Chips(targets.map{word(it.name)+" · "+it.code},targets.indexOfFirst{it.id==dest}){dest=targets[it].id}
+            }
+            Field(raw,tr("Amount in ","المبلغ بـ ")+unit,true){raw=it}
+            if(unit!="IQD")Field(rate,tr("IQD per ","دينار لكل ")+unit,true){rate=it}
+            Hint(if(amount==null)tr("Enter a positive amount","أدخل مبلغاً موجباً") else show(amount)+" IQD")
+            if(transfer && amount!=null && destination!=null && destination.code!="IQD" && !hidden){
+                val converted=amount.toBigDecimal().divide(number(destination.rate)!!,2,RoundingMode.HALF_UP)
+                Hint(tr("Destination estimate: ","تقدير المحفظة المستلمة: ")+converted.toPlainString()+" "+destination.code)
+            }
+            if(plan!=null && amount!=null){
+                Text(tr("Progress after movement","التقدم بعد الحركة")+" · "+show(after)+" / "+show(plan.amount)+" IQD",
+                    color=if(after in 0..plan.amount)c.primary else c.error,fontWeight=FontWeight.Bold)
+            }
+            val d=LocalDate.parse(day)
+            OutlinedButton({
+                DatePickerDialog(ctx,{_,y,m,n->day=LocalDate.of(y,m+1,n).toString()},d.year,d.monthValue-1,d.dayOfMonth)
+                    .apply{datePicker.maxDate=today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()}.show()
+            },Modifier.fillMaxWidth()){Text(date(d))}
+            Hint(if(transfer)tr("One movement updates both wallets. Income and spending totals are unchanged. Record any fee separately.",
+                "تحدّث حركة واحدة المحفظتين دون تغيير الدخل أو الإنفاق. سجّل الرسوم بشكل منفصل.")
+                else tr("This changes wallet balance and plan progress together, without creating ordinary income or spending.",
+                    "تحدّث هذه الحركة رصيد المحفظة وتقدم الخطة معاً دون احتسابها كدخل أو إنفاق اعتيادي."))
+            Button({
+                val record=Item(old?.id?:newId(),kind,plan?.title?:kind.name,amount!!,day,kind.name,
+                    wallet=selected,original=if(unit=="IQD")"" else raw,currency=unit,rate=if(unit=="IQD")"1" else rate,
+                    destination=if(transfer)dest else 0,tracker=plan?.id?:0)
+                update{it.put(record)}
+                jump(YearMonth.from(record.day()));close()
+            },Modifier.fillMaxWidth().heightIn(min=50.dp),enabled=valid){Text(tr("Save movement","حفظ الحركة"))}
+            if(old!=null)TextButton({confirm=true},Modifier.fillMaxWidth()){Text(tr("Delete movement","حذف الحركة"),color=c.error)}
+        }
+    }
+    if(confirm && old!=null)AlertDialog({confirm=false},title={Text(tr("Delete movement?","حذف الحركة؟"))},
+        text={Text(tr("This reverses the changes to wallets and linked progress.","سيتم عكس التغييرات في المحافظ والتقدم المرتبط."))},
+        confirmButton={TextButton({
+            update{b->b.copy(items=b.items.filterNot{it.id==old.id})};close()
+        },enabled=plan==null || before in 0..plan.amount){Text(tr("Delete","حذف"))}},
+        dismissButton={TextButton({confirm=false}){Text(tr("Cancel","إلغاء"))}})
 }
 @Composable private fun Preferences(vm:BudgetModel,toggle:()->Unit)=with(vm){
     val ctx=LocalContext.current

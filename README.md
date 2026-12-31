@@ -1,10 +1,12 @@
 # Flux Budget
 
-[Download Flux Budget 1.1.0 for Android 8+](https://github.com/jackson177/FluxBudget/releases/download/v1.1.0/FluxBudget-1.1.0.apk) · [Release notes and checksum](https://github.com/jackson177/FluxBudget/releases/tag/v1.1.0)
+[Download the latest signed Flux Budget APK for Android 8+](https://github.com/jackson177/FluxBudget/releases/latest) · [All releases and checksums](https://github.com/jackson177/FluxBudget/releases)
 
 Flux Budget is an offline Android spending tracker in English and Arabic. It keeps monthly totals in Iraqi dinars and supports USD and EUR entries with exchange rates you set. No sign-in, ads, bank connection or internet permission.
 
 ## Screenshots
+
+Existing release screenshots below use synthetic records.
 
 | Home | Activity | Insights |
 | :---: | :---: | :---: |
@@ -27,14 +29,16 @@ Flux Budget is an offline Android spending tracker in English and Arabic. It kee
 - Wallet balances include opening balances and posted entries through today. Each foreign entry stores its original amount and rate. The card translates its IQD total at the current wallet rate. This is an estimate, not a bank feed.
 - **Bills**, **subscriptions** and **installments** use a first due date and repeat monthly. Short months use their final day. Marking an item paid creates one expense per month. Delete the payment to reopen it. Editing a schedule leaves past payments intact.
 - **Recurring income** records each due payday once, including missed months when you reopen the app. Select the first date carefully to avoid duplicating salary entries already entered manually.
-- **Savings goals** and **debts** track progress manually. Update the saved or repaid amount in the plan. Record any cash movements separately.
+- **Wallet transfers** move the same IQD ledger amount between two wallets in one reversible entry. Transfers do not inflate income or spending. Foreign-wallet amounts use the entered rate; destination amounts are estimates based on its rate. Record actual fees separately.
+- **Safe to spend** estimates an amount per day until the next scheduled payday (or the end of this month if no payday is scheduled in the current or next month). It uses current wallet balances, subtracts unpaid obligations due through that date and future recorded expenses, and respects any monthly limits. It excludes expected income until posted. It is a planning estimate, not a guarantee or a bank feed.
+- **Savings goals** and **debts** preserve any existing manual opening progress. Record a contribution, withdrawal, repayment, or repayment received from the plan to change its progress and a selected wallet together. These allocations are not ordinary income or expense; they remain visible and editable in Activity. Delete linked movements before removing a plan.
 - Category limits apply to a selected month. Tap any listed category under **Categories** to personalize its icon and color.
 
 ## Privacy and recovery
 
 The app stores a private ledger on your device. The optional biometric or device credential prompt gates the UI when returning to the app. It does not encrypt exports. Hide balances or turn on app lock to conceal amounts on the home screen widget. Add the widget from the Android launcher for a quick expense shortcut.
 
-In **Menu → Backup and export**, save a JSON backup before changing devices or removing the app. Restoring a backup replaces financial records after confirmation. Preferences and device authentication settings stay on the device. CSV exports transactions only. Both formats are plain text. Store them privately.
+In **Menu → Backup and export**, save a JSON backup before changing devices or removing the app. Restoring a backup replaces financial records after confirmation. Preferences and device authentication settings stay on the device. CSV exports activity, including transfers and linked plan movements; only JSON restores relationships and limits. Version 1.2 accepts existing format-2 JSON backups and migrates to format 3 with the same wallet and item IDs and starting progress. Both formats are plain text. Store them privately.
 
 Payment notifications are opt-in. Android schedules periodic checks for unpaid items due today or tomorrow and can delay background work. The app never initiates payments.
 

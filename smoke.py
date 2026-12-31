@@ -40,9 +40,9 @@ def launch():
 shell('wm','size','900x2000')
 shell('wm','density','360')
 shell('cmd','uimode','night','yes')
-import sqlite3,tempfile
+import sqlite3,tempfile,json
 pkg="com.flux.budget.preview"
-adb("install","FluxBudget-1.1.1-debug.apk")
+adb("install","FluxBudget-1.2.0-debug.apk")
 shell("am","force-stop",pkg)
 shell("pm","clear",pkg)
 def seed(target,data):
@@ -87,6 +87,47 @@ try:
     tap("Activity")
     find("Internet")
     shot("activity")
+    # A real format-2 ledger from the signed predecessor, with two wallets and a manual plan.
+    shell("am","force-stop",pkg)
+    day=shell("date","+%F").decode().strip()
+    legacy={"format":2,"wallets":[{"id":1,"name":"Cash","opening":100000},{"id":2,"name":"Bank","opening":40000}],
+        "custom":[],"items":[{"id":22,"type":"Goal","title":"Trip","amount":60000,"date":day,"category":"Other","progress":10000},
+        {"id":23,"type":"Owed","title":"Loan","amount":30000,"date":day,"category":"Other","progress":5000}],
+        "limits":{month:120000}}
+    seed("files/ledger-v2.json",json.dumps(legacy).encode())
+    launch()
+    tap("Activity")
+    tap("Transfer between wallets")
+    shot("transfer")
+    field("Amount in IQD","20000")
+    tap("Save movement")
+    find("Wallet transfer")
+    def ledger():
+        return json.loads(adb("exec-out","run-as",pkg,"cat","files/ledger-v2.json"))
+    current=ledger()
+    assert current["format"]==3
+    transfer=next(it for it in current["items"] if it["type"]=="Transfer")
+    assert (transfer["wallet"],transfer["destination"],transfer["amount"])==(1,2,20000)
+    tap("Menu")
+    tap("Savings goals")
+    tap("Record movement")
+    field("Amount in IQD","7000")
+    tap("Save movement")
+    assert any(it["type"]=="Saved" and it["tracker"]==22 and it["amount"]==7000 for it in ledger()["items"])
+    shot("savings")
+    tap("Back")
+    tap("Debts")
+    tap("Record movement")
+    field("Amount in IQD","2500")
+    tap("Save movement")
+    saved=ledger()
+    assert any(it["type"]=="Repaid" and it["tracker"]==23 and it["amount"]==2500 for it in saved["items"])
+    assert next(it for it in saved["items"] if it["id"]==22)["progress"]==10000
+    shell("am","force-stop",pkg)
+    launch()
+    assert ledger()==saved
+    find("Safe to spend")
+    shot("forecast")
     shell("am","force-stop",pkg)
     shell("run-as",pkg,"mkdir","-p","shared_prefs")
     seed("shared_prefs/appearance.xml",b'<map><boolean name="ar" value="true" /></map>')
