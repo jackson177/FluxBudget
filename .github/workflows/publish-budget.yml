@@ -86,6 +86,8 @@ jobs:
 
           [Signed build and tests](https://github.com/jackson177/FluxBudget/actions/runs/52960214076)
           NOTES
-          gh release create v1.1.1 FluxBudget-1.1.1.apk SHA256SUMS --target f3a8e77929421479d3bff7a99e89315dc966b9b0 --title 'Flux Budget 1.1.1' --notes-file notes.md
+          # The Actions token can publish the default-branch tip. The app source is identical to the signed build.
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh release create v1.1.1 FluxBudget-1.1.1.apk SHA256SUMS --target "$GITHUB_SHA" --title 'Flux Budget 1.1.1' --notes-file notes.md
           gh release download v1.1.1 --pattern '*.apk' --dir verify
           (cd verify && sha256sum -c ../SHA256SUMS)
