@@ -8,18 +8,18 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.0 or newer">
-  <img src="https://img.shields.io/badge/Version-1.2.0-0A8063?style=flat-square" alt="Version 1.2.0">
+  <img src="https://img.shields.io/badge/Version-1.2.1-0A8063?style=flat-square" alt="Version 1.2.1">
   <img src="https://img.shields.io/badge/Jetpack-Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
   <img src="https://img.shields.io/badge/Material%203-Expressive-6750A4?style=flat-square" alt="Material 3 Expressive design">
   <img src="https://img.shields.io/badge/Offline-100%25-103C35?style=flat-square" alt="Works offline">
 </p>
 
 <p align="center">
-  <a href="https://github.com/jackson177/FluxBudget/releases/download/v1.2.0/FluxBudget-1.2.0.apk"><img src="https://img.shields.io/badge/Download-Flux%20Budget%201.2.0-0A8063?style=for-the-badge&logo=android&logoColor=white" alt="Download Flux Budget 1.2.0 signed APK"></a>
+  <a href="https://github.com/jackson177/FluxBudget/releases/download/v1.2.1/FluxBudget-1.2.1.apk"><img src="https://img.shields.io/badge/Download-Flux%20Budget%201.2.1-0A8063?style=for-the-badge&logo=android&logoColor=white" alt="Download Flux Budget 1.2.1 signed APK"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/jackson177/FluxBudget/releases/tag/v1.2.0">Release notes and checksum</a> ·
+  <a href="https://github.com/jackson177/FluxBudget/releases/tag/v1.2.1">Release notes and checksum</a> ·
   <a href="https://github.com/jackson177/FluxBudget/issues">Report an issue</a>
 </p>
 
@@ -55,7 +55,7 @@ Flux Budget is an offline personal spending tracker in English and Arabic. Month
 </table>
 
 <details>
-<summary><strong>See 6 more screenshots</strong></summary>
+<summary><strong>See 9 more screenshots</strong></summary>
 <br>
 
 <table>
@@ -93,13 +93,35 @@ Flux Budget is an offline personal spending tracker in English and Arabic. Month
       <sub>Arabic right-to-left interface.</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/dynamic-light.webp"><img src="docs/screenshots/dynamic-light.webp" width="250" alt="Dynamic wallpaper colors in light mode"></a><br>
+      <strong>Dynamic light</strong><br>
+      <sub>Softly tinted surfaces from your wallpaper.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/dynamic-oled.webp"><img src="docs/screenshots/dynamic-oled.webp" width="250" alt="Dynamic OLED mode"></a><br>
+      <strong>OLED</strong><br>
+      <sub>True-black background with distinct cards.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/brand-dark.webp"><img src="docs/screenshots/brand-dark.webp" width="250" alt="Static Flux Budget brand colors"></a><br>
+      <strong>Brand dark</strong><br>
+      <sub>Mint accent with lighter neutral surfaces.</sub>
+    </td>
+  </tr>
 </table>
 
 </details>
 
-Captured on an Android 15 emulator using synthetic records in the [1.2.0 build and tests](https://github.com/jackson177/FluxBudget/actions/runs/52990777444).
+Captured on an Android 15 emulator using synthetic records in the [1.2.1 build and tests](https://github.com/jackson177/FluxBudget/actions/runs/52993324162).
 
-## What's new in 1.2.0
+## What's new in 1.2.1
+
+- **Matching Flux dynamic colors:** Uses the same wallpaper color palette as Flux Weather and Flux Calendar, with lighter dark surfaces and separately tinted navigation and sheets.
+- **Light and OLED modes:** Softly tinted light surfaces and a distinct true-black OLED option. Wallpaper colors are enabled by default on Android 12+ when no preference is saved; existing choices and custom wallet colors stay intact.
+
+## Introduced in 1.2.0
 
 - **Wallet transfers** move money between your wallets without counting as ordinary income or spending.
 - **Safe to spend** estimates your available daily spending until the next scheduled payday, after accounting for upcoming bills and limits.
@@ -160,9 +182,9 @@ Payment notifications are opt-in. Android schedules periodic checks for unpaid i
 
 Android 8.0 or newer · `com.flux.budget` · version code 4
 
-Download the signed APK from [Releases](https://github.com/jackson177/FluxBudget/releases/tag/v1.2.0). The release includes **SHA256SUMS** for download verification.
+Download the signed APK from [Releases](https://github.com/jackson177/FluxBudget/releases/tag/v1.2.1). The release includes **SHA256SUMS** for download verification.
 
-**Updating from signed 1.1.1** — Install the APK over the existing app. Export a JSON backup first if desired.
+**Updating from signed 1.2.0** — Install the APK over the existing app. Export a JSON backup first if desired.
 
 **1.1 preview** — Save a JSON backup in **Menu → Backup and export**. Install the signed app alongside the preview, restore the backup in the signed app and check your balances before removing the preview.
 
