@@ -1,0 +1,43 @@
+name: Publish Flux Budget 1.1.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-budget.yml']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52954816934
+          name: FluxBudget-signed
+          github-token: ${{ github.token }}
+      - name: Publish signed APK and verify download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          echo '89ebf9432b2c0ee4aa4a1ba460e24330901a370270d7c6bda5aea65a2d0d89db  FluxBudget-1.1.0.apk' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          cat > notes.md <<'NOTES'
+          Download **FluxBudget-1.1.0.apk** for Android 8.0 or newer.
+
+          - Track spending across wallets in IQD, USD and EUR using your own rates.
+          - Set monthly and category limits, compare spending and see your daily allowance.
+          - Manage recurring income, bills, subscriptions, installments, savings and debts.
+          - Use English or Arabic, add a home screen widget and protect access with device authentication.
+
+          **Moving from the 1.1 preview** — Export a JSON backup from Menu → Backup and export. Install this release alongside the preview and restore the file in the release. Verify your balances before removing the preview. Backup files are unencrypted.
+
+          The original 1.0 debug build shares this package name and has a different signing key. Android cannot update it directly. Keep it installed until you have safely copied any records you need.
+
+          [Signed build and tests](https://github.com/jackson177/FluxBudget/actions/runs/52954816934)
+          NOTES
+          gh release create v1.1.0 FluxBudget-1.1.0.apk SHA256SUMS --target a60c64803813cf5bf17137c74bfdd64661f876bd --title 'Flux Budget 1.1.0' --notes-file notes.md
+          gh release download v1.1.0 --pattern '*.apk' --dir verify
+          (cd verify && sha256sum -c ../SHA256SUMS)
