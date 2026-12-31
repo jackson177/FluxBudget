@@ -1,0 +1,5 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/summary" android:background="@drawable/widget_bg" android:padding="14dp" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical">
+<TextView android:id="@+id/remaining" android:textColor="#C6FFE4" android:textStyle="bold" android:textSize="18sp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+<TextView android:id="@+id/wallets" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="2" android:ellipsize="end" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+<TextView android:id="@+id/add" android:gravity="center_vertical" android:textColor="#B5FFD8" android:textStyle="bold" android:textSize="15sp" android:layout_width="match_parent" android:layout_height="40dp"/>
+</LinearLayout>

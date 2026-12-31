@@ -1,32 +1,43 @@
 package com.flux.budget
-
-import org.junit.Test
 import org.junit.Assert.*
-import java.time.YearMonth
+import org.junit.Test
+import java.time.*
 
 class LedgerTest {
-    val feb = YearMonth.of(2028,2)
-    val rent = Entry(4,Kind.Bill,"Rent",400000,feb.minusMonths(1).atDay(31),"Home")
-    @Test fun amounts() {
-        assertEquals(25000L,amountOf("٢٥٬٠٠٠"))
-        assertEquals(25000L,amountOf("25,000"))
-        listOf("1,5","0","-8","2.1","1000000000000").forEach { assertNull(amountOf(it)) }
+    val jan=YearMonth.of(2028,1)
+    val salary=Item(3,Type.Salary,"Pay",100000,jan.atEndOfMonth().toString(),"Salary")
+    @Test fun rates(){
+        assertEquals(25000L,convert("٢٥٬٠٠٠"))
+        assertEquals(16375L,convert("12.50","1310",false))
+        assertNull(convert("2.45"))
+        assertNull(convert("0"))
+        assertNull(convert("1,2"))
+        assertEquals("6.25",calculate("12.5","2","÷",false))
+        assertNull(calculate("2","0","÷",true))
     }
-    @Test fun dates() {
-        assertEquals(29,rent.due(feb).dayOfMonth)
-        assertEquals(28,rent.due(feb.plusYears(1)).dayOfMonth)
-        assertEquals(31,rent.due(feb.plusMonths(1)).dayOfMonth)
-        assertTrue(Summary(listOf(rent),feb.minusMonths(2),0).bills.isEmpty())
+    @Test fun paydays(){
+        val today=jan.plusMonths(2).atDay(30)
+        val b=Book(items=listOf(salary)).accruals(today)
+        assertEquals(3,b.items.size)
+        assertEquals("2028-02-29",b.items.last().date)
+        assertEquals(b,b.accruals(today))
+        assertEquals(200000L,b.balance(Wallet(),today))
     }
-    @Test fun posting() {
-        val payment=rent.copy(id=5,kind=Kind.Expense,date=feb.atDay(1),bill=4)
-        val pay=Entry(6,Kind.Income,"Salary",800000,feb.atDay(1),"Salary")
-        val items=listOf(rent,payment,pay,payment.copy(id=7,date=feb.minusMonths(1).atDay(31)))
-        val s=Summary(items,feb,500000)
-        assertEquals(400000L,s.spent)
-        assertEquals(800000L,s.income)
-        assertEquals(0L,s.awaiting)
-        assertEquals(400000L,Summary(items,feb.plusMonths(1),0).awaiting)
-        assertEquals(listOf("Home" to 400000L),s.byCategory)
+    @Test fun caps(){
+        val rule=salary.copy(type=Type.Installment,count=2)
+        assertFalse(rule.active(jan.plusMonths(2)))
+        val payment=rule.payment(jan,jan.atEndOfMonth())
+        val b=Book(items=listOf(rule),limits=mapOf(jan.toString() to 700000L)).put(payment).put(payment.copy(id=88))
+        val s=Summary(b,jan)
+        assertEquals(0L,s.pending)
+        assertEquals(100000L,s.spent)
+        assertEquals(30000L,s.allowance(jan.atDay(12)))
+    }
+    @Test fun backup(){
+        val b=Book(items=listOf(salary.copy(title="=bad,formula")))
+        assertEquals(b,restore(b.backup()))
+        assertThrows(Exception::class.java){restore("{}")}
+        assertThrows(Exception::class.java){restore(b.copy(wallets=emptyList()).backup())}
+        assertTrue(b.accruals(jan.atEndOfMonth()).csv().contains("'=bad,formula"))
     }
 }

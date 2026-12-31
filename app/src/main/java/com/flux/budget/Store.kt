@@ -1,90 +1,115 @@
 package com.flux.budget
 
 import android.app.Application
-import android.content.ContentValues
+import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteOpenHelper
+import android.net.Uri
+import android.util.AtomicFile
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import java.time.LocalDate
-import java.time.YearMonth
+import java.io.File
+import java.time.*
 
-private class Database(app:Application):SQLiteOpenHelper(app,"budget.db",null,1) {
-    override fun onCreate(db:SQLiteDatabase) {
-        db.execSQL("""CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,
-            name TEXT NOT NULL, amount INTEGER NOT NULL CHECK(amount>0),day TEXT NOT NULL,
-            category TEXT NOT NULL, bill INTEGER)""")
-        db.execSQL("CREATE UNIQUE INDEX paid_once ON entries(bill,substr(day,1,7)) WHERE bill IS NOT NULL")
-        db.execSQL("CREATE TABLE limits(month TEXT PRIMARY KEY, amount INTEGER NOT NULL)")
-    }
-    override fun onUpgrade(db:SQLiteDatabase,old:Int,new:Int) = Unit
-}
+fun Context.preferences()=getSharedPreferences("appearance",Context.MODE_PRIVATE)
 
-class BudgetModel(app:Application):AndroidViewModel(app) {
-    private val db = Database(app)
-    private val prefs = app.getSharedPreferences("appearance",0)
-    private val lock = Mutex()
-    var theme by mutableIntStateOf(prefs.getInt("theme",0))
-        private set
-    var dynamic by mutableStateOf(prefs.getBoolean("dynamic",false))
-        private set
-    var entries by mutableStateOf(emptyList<Entry>())
-        private set
-    var limits by mutableStateOf(emptyMap<YearMonth,Long>())
-        private set
-    var loaded by mutableStateOf(false)
-    var error by mutableStateOf(false)
-
-    init { refresh() }
-
-    fun appearance(mode:Int,palette:Boolean) {
-        theme=mode
-        dynamic=palette
-        prefs.edit().putInt("theme",mode).putBoolean("dynamic",palette).apply()
-    }
-    private fun refresh(change:SQLiteDatabase.()->Unit = {}) {
-        viewModelScope.launch {
-            lock.withLock {
-                try {
-                    val snapshot = withContext(Dispatchers.IO) {
-                        val sql=db.writableDatabase
-                        sql.change()
-                        val items=mutableListOf<Entry>()
-                        sql.rawQuery("SELECT id,kind,name,amount,day,category,bill FROM entries",null).use {
-                            while(it.moveToNext()) items.add(Entry(it.getLong(0),Kind.valueOf(it.getString(1)),
-                                it.getString(2),it.getLong(3),LocalDate.parse(it.getString(4)),it.getString(5),
-                                if(it.isNull(6)) null else it.getLong(6)))
-                        }
-                        val caps=mutableMapOf<YearMonth,Long>()
-                        sql.rawQuery("SELECT month,amount FROM limits",null).use {
-                            while(it.moveToNext()) caps[YearMonth.parse(it.getString(0))]=it.getLong(1)
-                        }
-                        items to caps
-                    }
-                    entries=snapshot.first
-                    limits=snapshot.second
-                    loaded=true
-                } catch(e:android.database.SQLException) { error=true }
+object Storage {
+    private fun migrate(ctx:Context):Book {
+        val file=ctx.getDatabasePath("budget.db")
+        if(!file.exists())return Book()
+        val items=mutableListOf<Item>()
+        val caps=mutableMapOf<String,Long>()
+        SQLiteDatabase.openDatabase(file.path,null,SQLiteDatabase.OPEN_READONLY).use{db->
+            db.rawQuery("SELECT id,kind,name,amount,day,category,bill FROM entries",null).use {
+                while(it.moveToNext())items.add(Item(it.getLong(0),Type.valueOf(it.getString(1)),it.getString(2),
+                    it.getLong(3),it.getString(4),it.getString(5),parent=if(it.isNull(6))0 else it.getLong(6)))
+            }
+            db.rawQuery("SELECT month,amount FROM limits",null).use {
+                while(it.moveToNext())caps[it.getString(0)]=it.getLong(1)
             }
         }
+        return Book(items=items,limits=caps)
     }
-    fun retry() { error=false; refresh() }
-    fun setLimit(month:YearMonth,amount:Long) = refresh {
-        if(amount==0L) delete("limits","month=?",arrayOf(month.toString()))
-        else execSQL("INSERT OR REPLACE INTO limits VALUES (?,?)",arrayOf(month.toString(),amount))
-    }
-    fun save(e:Entry) = refresh {
-        val values=ContentValues().apply {
-            put("name",e.name); put("amount",e.amount); put("day",e.date.toString())
-            put("kind",e.kind.name); put("category",e.category); put("bill",e.bill)
+
+    @Synchronized fun update(ctx:Context,change:(Book)->Book={it}):Book {
+        val path=File(ctx.filesDir,"ledger-v2.json")
+        val file=AtomicFile(path)
+        val before=if(path.exists())restore(file.readFully().decodeToString()) else migrate(ctx)
+        val after=change(before).accruals(LocalDate.now()).validate()
+        if(!path.exists() || after!=before) {
+            val bytes=after.backup().encodeToByteArray()
+            require(bytes.size<=32_000_000)
+            val out=file.startWrite()
+            try { out.write(bytes);file.finishWrite(out) }
+            catch(e:Exception){file.failWrite(out);throw e}
         }
-        if(e.id!=0L) update("entries",values,"id=?",arrayOf(e.id.toString()))
-        else if(e.bill!=null) insertWithOnConflict("entries",null,values,SQLiteDatabase.CONFLICT_IGNORE)
-        else insertOrThrow("entries",null,values)
+        return after
     }
-    fun remove(e:Entry) = refresh { delete("entries","id=?",arrayOf(e.id.toString())) }
+}
+
+class BudgetModel(val app:Application):AndroidViewModel(app) {
+    private val prefs=app.preferences()
+    var book by mutableStateOf(Book())
+        private set
+    var loaded by mutableStateOf(false)
+    var theme by mutableIntStateOf(prefs.getInt("theme",0))
+    var dynamic by mutableStateOf(prefs.getBoolean("dynamic",false))
+    var arabic by mutableStateOf(prefs.getBoolean("ar",java.util.Locale.getDefault().language=="ar"))
+    var hidden by mutableStateOf(prefs.getBoolean("hidden",false))
+    var locked by mutableStateOf(prefs.getBoolean("lock",false))
+    var reminders by mutableStateOf(prefs.getBoolean("reminders",false))
+    var pending by mutableStateOf<Book?>(null)
+    var message by mutableStateOf("")
+    var today by mutableStateOf(LocalDate.now())
+    private val io=java.util.concurrent.Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    override fun onCleared(){io.close()}
+    fun settings(){
+        prefs.edit().putInt("theme",theme).putBoolean("dynamic",dynamic).putBoolean("ar",arabic)
+            .putBoolean("hidden",hidden).putBoolean("lock",locked).putBoolean("reminders",reminders).apply()
+        BudgetWidget.redraw(app,book)
+    }
+    fun update(change:(Book)->Book={it}) {
+        today=LocalDate.now()
+        viewModelScope.launch {
+            try {
+                book=withContext(io){Storage.update(app,change)}
+                loaded=true
+                BudgetWidget.redraw(app,book)
+            } catch(e:Exception){message=tr("Could not save or load data","تعذر حفظ البيانات أو تحميلها")}
+        }
+    }
+    fun tr(en:String,ar:String)=if(arabic) ar else en
+    fun write(uri:Uri,csv:Boolean) {
+        val snapshot=book
+        viewModelScope.launch {
+            message=try {
+                withContext(io){
+                    app.contentResolver.openOutputStream(uri,"wt")!!.bufferedWriter().use{
+                        it.write(if(csv)snapshot.csv() else snapshot.backup())
+                    }
+                }
+                tr("File saved","تم حفظ الملف")
+            } catch(e:Exception){tr("Export failed","فشل التصدير")}
+        }
+    }
+    fun read(uri:Uri){
+        viewModelScope.launch {
+            try {
+                pending=withContext(io){
+                    val text=StringBuilder()
+                    app.contentResolver.openInputStream(uri)!!.bufferedReader().use { r->
+                        val buffer=CharArray(8192)
+                        while(true){
+                            val n=r.read(buffer)
+                            if(n<0)break
+                            require(text.length+n<=32_000_000)
+                            text.append(buffer,0,n)
+                        }
+                    }
+                    restore(text.toString())
+                }
+            } catch(e:Exception){message=tr("Invalid or unreadable backup","ملف غير صالح أو غير قابل للقراءة")}
+        }
+    }
 }
